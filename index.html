@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tetris Navideño · Escuela Argentina del Oeste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--rojo:#b3162a;--verde:#14573a;--noche:#0d2338;--oro:#f5c542;--nieve:#f4f9ff;--panel:#16344f}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'Nunito',sans-serif;color:var(--nieve);background:radial-gradient(ellipse at top,#1d4468,var(--noche) 70%);overflow-x:hidden;display:flex;align-items:center;justify-content:center;padding:12px}
+h1,h2{font-family:'Mountains of Christmas',cursive}
+.nieve{position:fixed;inset:0;pointer-events:none;z-index:0}
+.nieve i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.8;animation:cae linear infinite}
+@keyframes cae{to{transform:translateY(105vh) translateX(30px)}}
+@media (prefers-reduced-motion:reduce){.nieve{display:none}}
+.pantalla{position:relative;z-index:1;width:100%;max-width:560px}
+.hidden{display:none!important}
+.tarjeta{background:var(--panel);border:3px solid var(--oro);border-radius:18px;padding:22px;box-shadow:0 10px 40px #0008}
+.escuela{text-align:center;margin-bottom:16px}
+.escuela small{display:block;font-weight:800;color:var(--oro);letter-spacing:.04em}
+.escuela h1{font-size:2.6rem;line-height:1;margin-top:4px}
+.escuela p{opacity:.85;margin-top:6px}
+label{display:block;font-weight:800;margin:12px 0 4px}
+input,select{width:100%;padding:12px;border-radius:10px;border:2px solid #3b6389;background:#0f2a42;color:var(--nieve);font:inherit}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--oro)}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:12px;padding:13px 18px;color:#fff;background:var(--rojo);box-shadow:0 4px 0 #6d0c19}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #6d0c19}
+button.verde{background:var(--verde);box-shadow:0 4px 0 #0a321f}
+.grande{width:100%;margin-top:18px;font-size:1.1rem}
+.error{color:#ff9aa6;margin-top:10px;min-height:1.2em;font-weight:800}
+.ayuda{margin-top:14px;font-size:.88rem;opacity:.8;line-height:1.5}
+#juego{display:flex;gap:12px;align-items:flex-start;justify-content:center}
+#tablero{background:#08182a;border:3px solid var(--oro);border-radius:10px;max-height:72vh;width:auto;touch-action:none}
+.lado{display:flex;flex-direction:column;gap:8px;width:130px}
+.caja{background:var(--panel);border:2px solid #3b6389;border-radius:10px;padding:8px;text-align:center}
+.caja b{display:block;font-size:1.4rem;color:var(--oro)}
+.caja span{font-size:.75rem;opacity:.85}
+#sig{background:#08182a;border-radius:6px;width:100%}
+#jugador{font-size:.8rem;line-height:1.3}
+#nombreNivel{font-family:'Mountains of Christmas';font-size:1.1rem}
+.mandos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.mandos button{padding:12px 0;font-size:1.3rem}
+.capa{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:5;padding:14px}
+.capa .tarjeta{max-width:480px;width:100%;text-align:center;max-height:92vh;overflow:auto}
+.capa h2{font-size:2.2rem}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.88rem;text-align:left}
+th,td{padding:5px 6px;border-bottom:1px solid #3b6389}
+th{color:var(--oro)}
+@media (max-width:480px){.lado{width:96px}.caja b{font-size:1.1rem}h1{font-size:2rem!important}}
+</style>
+</head>
+<body>
+<div class="nieve" id="nieve" aria-hidden="true"></div>
+
+<!-- REGISTRO -->
+<main class="pantalla" id="registro">
+  <div class="tarjeta">
+    <div class="escuela">
+      <small>🎄 ESCUELA ARGENTINA DEL OESTE 🎄</small>
+      <h1>Tetris Navideño</h1>
+      <p>Ayudá a los duendes a ordenar los regalos en 10 niveles.</p>
+    </div>
+    <label for="nombre">Nombre</label>
+    <input id="nombre" maxlength="30" autocomplete="given-name">
+    <label for="grado">Grado</label>
+    <select id="grado"><option value="">Elegí tu grado…</option></select>
+    <p class="error" id="errReg" role="alert"></p>
+    <button class="grande" id="btnJugar">Jugar</button>
+    <p class="ayuda">Controles: ← → mover · ↑ girar · ↓ bajar · Espacio: caída rápida · P: pausa.<br>En el celu usá los botones de abajo del tablero.</p>
+  </div>
+</main>
+
+<!-- JUEGO -->
+<main class="pantalla hidden" id="pJuego">
+  <div id="juego">
+    <canvas id="tablero" width="300" height="600"></canvas>
+    <div class="lado">
+      <div class="caja" id="jugador"></div>
+      <div class="caja"><span id="nombreNivel"></span><b id="nivel">1</b><span>Nivel</span></div>
+      <div class="caja"><b id="puntos">0</b><span>Puntos</span></div>
+      <div class="caja"><b id="lineas">0</b><span>Líneas</span></div>
+      <div class="caja"><span>Siguiente</span><canvas id="sig" width="96" height="72"></canvas></div>
+      <button class="verde" id="btnPausa">Pausa</button>
+    </div>
+  </div>
+  <div class="mandos" id="mandos">
+    <button data-a="izq" aria-label="Izquierda">◀</button>
+    <button data-a="rot" aria-label="Girar">⟳</button>
+    <button data-a="der" aria-label="Derecha">▶</button>
+    <button data-a="caer" aria-label="Caída rápida">⏬</button>
+  </div>
+</main>
+
+<!-- FIN / PAUSA -->
+<div class="capa hidden" id="capa"><div class="tarjeta" id="capaCont"></div></div>
+
+<script>
+/* ============ CONFIGURACIÓN DE LA BASE DE DATOS (Supabase) ============
+   Completá estos dos valores (ver README.md). La clave "anon" es pública
+   por diseño: la seguridad la da la política RLS de la tabla.
+   Si están vacíos, el juego guarda en el navegador (solo para pruebas). */
+const CFG = { SUPABASE_URL: "https://aaoobrolktjevbtulpav.supabase.co", SUPABASE_KEY: "sb_publishable_K_0HHGZchiIoPFjnPdEAAw_FQ65ezyu", TABLA: "partidas" };
+
+/* ============ DATOS DEL JUEGO ============ */
+const COLS = 10, FILAS = 20, TAM = 30, LINEAS_NIVEL = 8;
+const NIVELES = ["Nochebuena","Copos de nieve","Taller de duendes","Galletitas","Renos al galope",
+  "Trineo veloz","Tormenta polar","Noche de regalos","Aurora boreal","Navidad en el Oeste"];
+const COLORES = ["#d62839","#1f9d55","#f5c542","#e9f3ff","#2f86d6","#ec4f93","#ff8f1f"];
+const FORMAS = [[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]]];
+const $ = id => document.getElementById(id);
+const cv = $("tablero"), cx = cv.getContext("2d"), sg = $("sig").getContext("2d");
+let jugador = null, tab, pieza, sigP, pts, lin, niv, piezas, parar, acum, ultimo, t0, pausa, fin;
+
+/* nieve decorativa */
+for (let i = 0; i < 40; i++) { const e = document.createElement("i");
+  e.style.left = Math.random()*100+"vw"; e.style.animationDuration = 6+Math.random()*8+"s";
+  e.style.animationDelay = -Math.random()*10+"s"; e.style.opacity = .3+Math.random()*.6; $("nieve").appendChild(e); }
+
+/* grados: 1ro A…6to A y 1ro B…6to B */
+["A","B"].forEach(s => [1,2,3,4,5,6].forEach(n => {
+  const o = document.createElement("option"); o.value = o.textContent = n + ["","ro","do","ro","to","to","to"][n] + " " + s;
+  $("grado").appendChild(o); }));
+
+/* ============ BASE DE DATOS ============ */
+const cabeceras = () => { const h = { apikey: CFG.SUPABASE_KEY, "Content-Type": "application/json" }; if (!CFG.SUPABASE_KEY.startsWith("sb_")) h.Authorization = "Bearer " + CFG.SUPABASE_KEY; return h; };
+const hayDB = () => CFG.SUPABASE_URL && CFG.SUPABASE_KEY;
+async function guardarPartida(d) {
+  if (hayDB()) {
+    const r = await fetch(`${CFG.SUPABASE_URL}/rest/v1/${CFG.TABLA}`, { method: "POST", headers: { ...cabeceras(), Prefer: "return=minimal" }, body: JSON.stringify(d) });
+    if (!r.ok) throw new Error("No se pudo guardar");
+  } else {
+    const l = JSON.parse(localStorage.getItem("partidas") || "[]"); l.push(d); localStorage.setItem("partidas", JSON.stringify(l));
+  }
+}
+async function obtenerRanking() {
+  if (hayDB()) {
+    const r = await fetch(`${CFG.SUPABASE_URL}/rest/v1/${CFG.TABLA}?select=nombre,grado,puntaje,nivel_alcanzado&order=puntaje.desc&limit=10`, { headers: cabeceras() });
+    if (!r.ok) throw new Error("No se pudo leer el ranking");
+    return r.json();
+  }
+  return JSON.parse(localStorage.getItem("partidas") || "[]").sort((a,b) => b.puntaje - a.puntaje).slice(0,10);
+}
+
+/* ============ REGISTRO ============ */
+$("btnJugar").onclick = () => {
+  const n = $("nombre").value.trim(), g = $("grado").value;
+  const ok = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]{2,30}$/;
+  if (!ok.test(n)) return $("errReg").textContent = "Escribí tu nombre (solo letras).";
+  if (!g) return $("errReg").textContent = "Elegí tu grado de la lista.";
+  jugador = { nombre: n, grado: g };
+  $("registro").classList.add("hidden"); $("pJuego").classList.remove("hidden");
+  $("jugador").textContent = `${n} · ${g}`;
+  iniciar();
+};
+
+/* ============ LÓGICA ============ */
+const nueva = () => { const i = Math.floor(Math.random()*7); return { f: FORMAS[i].map(r => [...r]), c: i+1, x: 0, y: 0 }; };
+const girar = m => m[0].map((_, i) => m.map(r => r[i]).reverse());
+const choca = (f, x, y) => f.some((r, j) => r.some((v, i) => v && (x+i < 0 || x+i >= COLS || y+j >= FILAS || (y+j >= 0 && tab[y+j][x+i]))));
+const velocidad = () => Math.max(90, 800 - (niv-1)*80);
+
+function iniciar() {
+  tab = Array.from({length: FILAS}, () => Array(COLS).fill(0));
+  pts = lin = piezas = acum = 0; niv = 1; pausa = fin = false; t0 = Date.now();
+  sigP = nueva(); siguiente(); actualizarUI(); ultimo = performance.now(); requestAnimationFrame(bucle);
+}
+function siguiente() {
+  pieza = sigP; pieza.x = Math.floor((COLS - pieza.f[0].length)/2); pieza.y = 0; sigP = nueva();
+  if (choca(pieza.f, pieza.x, pieza.y)) terminar(false);
+}
+function fijar() {
+  pieza.f.forEach((r, j) => r.forEach((v, i) => { if (v && pieza.y+j >= 0) tab[pieza.y+j][pieza.x+i] = pieza.c; }));
+  let n = 0;
+  for (let y = FILAS-1; y >= 0; y--) if (tab[y].every(v => v)) { tab.splice(y,1); tab.unshift(Array(COLS).fill(0)); n++; y++; }
+  if (n) { pts += [0,100,300,500,800][n]*niv; lin += n;
+    const nuevo = Math.min(10, 1 + Math.floor(lin / LINEAS_NIVEL));
+    if (nuevo > niv) niv = nuevo;
+    if (lin >= LINEAS_NIVEL*10) return terminar(true); }
+  piezas++;
+  /* desde el nivel 6 aparecen "regalos" que suben desde abajo */
+  if (niv >= 6 && piezas % (20 - niv) === 0) {
+    if (tab[0].some(v => v)) return terminar(false);
+    const fila = Array(COLS).fill(8); fila[Math.floor(Math.random()*COLS)] = 0; tab.shift(); tab.push(fila);
+  }
+  actualizarUI(); siguiente();
+}
+function mover(dx) { if (!choca(pieza.f, pieza.x+dx, pieza.y)) pieza.x += dx; }
+function rotar() { const f = girar(pieza.f); for (const k of [0,-1,1,-2,2]) if (!choca(f, pieza.x+k, pieza.y)) { pieza.f = f; pieza.x += k; return; } }
+function bajar() { if (!choca(pieza.f, pieza.x, pieza.y+1)) { pieza.y++; return true; } fijar(); return false; }
+function caer() { let n = 0; while (!choca(pieza.f, pieza.x, pieza.y+1)) { pieza.y++; n++; } pts += n*2; fijar(); }
+
+function bucle(t) {
+  if (fin) return;
+  if (!pausa) { acum += t - ultimo; if (acum > velocidad()) { acum = 0; bajar(); } dibujar(); }
+  ultimo = t; requestAnimationFrame(bucle);
+}
+
+/* ============ DIBUJO ============ */
+function bola(c, x, y, s, k) {
+  c.fillStyle = k === 8 ? "#8a5a2b" : COLORES[k-1]; c.beginPath(); c.roundRect(x+1, y+1, s-2, s-2, s*.28); c.fill();
+  c.fillStyle = "#fff5"; c.beginPath(); c.ellipse(x+s*.34, y+s*.3, s*.12, s*.08, -.6, 0, 7); c.fill();
+  c.fillStyle = k === 8 ? "#f5c542" : "#0003"; c.fillRect(x+s*.44, y+1, s*.12, s-2);   /* cinta */
+  if (k === 8) c.fillRect(x+1, y+s*.44, s-2, s*.12);
+}
+function dibujar() {
+  cx.clearRect(0, 0, 300, 600);
+  cx.strokeStyle = "#ffffff0d"; for (let i = 1; i < COLS; i++) { cx.beginPath(); cx.moveTo(i*TAM,0); cx.lineTo(i*TAM,600); cx.stroke(); }
+  tab.forEach((r, y) => r.forEach((v, x) => v && bola(cx, x*TAM, y*TAM, TAM, v)));
+  if (pieza) pieza.f.forEach((r, j) => r.forEach((v, i) => v && bola(cx, (pieza.x+i)*TAM, (pieza.y+j)*TAM, TAM, pieza.c)));
+  sg.clearRect(0, 0, 96, 72);
+  const s = 18, ox = (96 - sigP.f[0].length*s)/2, oy = (72 - sigP.f.length*s)/2;
+  sigP.f.forEach((r, j) => r.forEach((v, i) => v && bola(sg, ox+i*s, oy+j*s, s, sigP.c)));
+}
+function actualizarUI() {
+  $("nivel").textContent = niv; $("puntos").textContent = pts; $("lineas").textContent = lin; $("nombreNivel").textContent = NIVELES[niv-1];
+}
+
+/* ============ FIN DE PARTIDA ============ */
+async function terminar(gano) {
+  fin = true; actualizarUI(); dibujar();
+  const datos = { ...jugador, nivel_alcanzado: niv, puntaje: pts, lineas: lin, completo_juego: gano, duracion_seg: Math.round((Date.now()-t0)/1000) };
+  mostrar(`<h2>${gano ? "🎅 ¡Feliz Navidad, campeón!" : "🎁 ¡Fin de la partida!"}</h2>
+    <p>${jugador.nombre}, llegaste al <b>nivel ${niv}</b> con <b>${pts} puntos</b> y ${lin} líneas.</p>
+    <p id="estado" class="ayuda">Guardando tu resultado…</p><div id="rank"></div>
+    <button class="grande" onclick="location.reload()">Jugar de nuevo</button>`);
+  try { await guardarPartida(datos); $("estado").textContent = "✅ Resultado guardado."; }
+  catch (e) { $("estado").textContent = "⚠️ No se pudo guardar el resultado. Avisale a tu docente."; }
+  try {
+    const r = await obtenerRanking();
+    const t = document.createElement("table"); t.innerHTML = "<tr><th>#</th><th>Jugador</th><th>Grado</th><th>Nivel</th><th>Pts</th></tr>";
+    r.forEach((p, i) => { const tr = t.insertRow(); [i+1, p.nombre, p.grado, p.nivel_alcanzado, p.puntaje].forEach(v => tr.insertCell().textContent = v); });
+    $("rank").innerHTML = "<h2 style='font-size:1.5rem;margin-top:12px'>Mejores 10</h2>"; $("rank").appendChild(t);
+  } catch (e) {}
+}
+function mostrar(h) { $("capaCont").innerHTML = h; $("capa").classList.remove("hidden"); }
+function alternarPausa() {
+  if (fin || !jugador) return; pausa = !pausa;
+  if (pausa) mostrar(`<h2>⏸ Pausa</h2><button class="grande" onclick="alternarPausa()">Seguir jugando</button>`);
+  else $("capa").classList.add("hidden");
+}
+$("btnPausa").onclick = alternarPausa;
+
+/* ============ CONTROLES ============ */
+const acciones = { izq: () => mover(-1), der: () => mover(1), rot: rotar, caer, aba: () => { if (bajar()) pts += 1; } };
+addEventListener("keydown", e => {
+  if (!jugador || fin) return;
+  const m = { ArrowLeft:"izq", ArrowRight:"der", ArrowUp:"rot", ArrowDown:"aba", " ":"caer" }[e.key];
+  if (e.key.toLowerCase() === "p") return alternarPausa();
+  if (m) { e.preventDefault(); if (!pausa) { acciones[m](); if (!fin) { actualizarUI(); dibujar(); } } }
+});
+$("mandos").addEventListener("click", e => { const a = e.target.dataset.a; if (a && !pausa && !fin) { acciones[a](); actualizarUI(); dibujar(); } });
+</script>
+</body>
+</html>
